@@ -110,7 +110,7 @@ fun FlexoModelHandler.extractModelElementToJson(elementIri: String): JsonObject 
     // array annotation; the plain sysml: triples for these are skipped
     val annotatedKeys = out.keys
         .filter { it.uri.startsWith(SYSMLV2.ANNOTATION_JSON) }
-        .map { it.uri.urnSuffix }
+        .map { annotationKey(it.uri) }
         .toSet()
 
     return buildJsonObject {
@@ -165,7 +165,7 @@ fun FlexoModelHandler.extractModelElementToJson(elementIri: String): JsonObject 
                 }
 
                 // infer property key from URN
-                propertyKey = predicate.uri.urnSuffix
+                propertyKey = annotationKey(predicate.uri)
 
                 // add parsed element to JSON object
                 put(propertyKey, jsonElement)
