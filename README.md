@@ -30,6 +30,16 @@ docker run -p 127.0.0.1:8083:8080 openmbee/flexo-sysmlv2:temp
 ```
 You should then be able to access the `http://localhost:8083/projects` endpoint, for example.
 
+## Conditional branch commits (optional)
+
+Set `FLEXO_CONDITIONAL_COMMITS=true` only when Layer 1 checks `If-Match` atomically against the old branch version on both update and graph replacement, and returns success after an accepted write. Verify both operations against your deployment first. The switch is off by default. Some older Layer 1 builds can report 412 after a successful write.
+
+1. Read `GET /projects/{projectId}/branches/{branchId}`. Require `Flexo-Branch-Precondition: if-match` and one strong `ETag` from that response. Load the immutable commit identified by its head.
+2. Submit `POST /projects/{projectId}/commits?branchId={branchId}` with the original quoted tag in `If-Match`. This also applies to `replace=true`. The branch must be explicit and unique.
+3. On 412, keep local edits and compare against a fresh snapshot. If the reply was lost, inspect the history before deciding how to proceed. Never replay a write automatically.
+
+A request with an unsupported or malformed condition returns 400. Wildcards, weak validators and lists are unsupported. Requests without `If-Match` retain the existing behavior.
+
 ## Textual notation (optional)
 
 The service can read and write SysML v2 textual notation by delegating to an

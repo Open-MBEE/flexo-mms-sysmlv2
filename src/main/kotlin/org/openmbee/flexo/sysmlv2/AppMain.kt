@@ -91,6 +91,7 @@ fun Application.module() {
         exposeHeader("Accept-Put")
         exposeHeader(HttpHeaders.Allow)
         exposeHeader(HttpHeaders.ETag)
+        exposeHeader("Flexo-Branch-Precondition")
         exposeHeader(HttpHeaders.Date)
         exposeHeader(HttpHeaders.Location)
         exposeHeader(HttpHeaders.Link)
@@ -202,7 +203,8 @@ data class FlexoConfig(
     // empty disables cross-origin access altogether
     val corsAllowedOrigins: List<String> = emptyList(),
     val opensysmlUrl: String = "",
-    val opensysmlValidate: ValidationLevel = ValidationLevel.OFF
+    val opensysmlValidate: ValidationLevel = ValidationLevel.OFF,
+    val conditionalCommits: Boolean = false
 )
 
 /**
@@ -224,5 +226,6 @@ val Application.flexoConfig: FlexoConfig
             ValidationLevel.parseOrNull(it) ?: throw IllegalArgumentException(
                 "flexo.opensysml.validate (FLEXO_OPENSYSML_VALIDATE) must be one of ${ValidationLevel.names}, got '$it'")
         } ?: ValidationLevel.OFF
-        return FlexoConfig(protocol, host, port, org, defaultTimeout, auth, basePath, corsAllowedOrigins, opensysmlUrl, opensysmlValidate)
+        val conditionalCommits = property("flexo.conditionalCommits")?.getString()?.toBooleanStrictOrNull() ?: false
+        return FlexoConfig(protocol, host, port, org, defaultTimeout, auth, basePath, corsAllowedOrigins, opensysmlUrl, opensysmlValidate, conditionalCommits)
     }
