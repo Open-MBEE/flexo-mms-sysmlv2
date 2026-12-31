@@ -284,6 +284,18 @@ fun Route.CommitApi() {
         var branchId = call.parameters["branchId"]
         branchId?.let { requireValidId(it, "branchId") }
         val replace = call.parameters["replace"]
+        // The header is an optional precondition on one explicitly selected branch.
+        val expected = call.request.headers.getAll(HttpHeaders.IfMatch)?.let { tags ->
+            if (!GlobalFlexoConfig.conditionalCommits) {
+                return@post call.respondJsonError(HttpStatusCode.BadRequest, "Conditional commits are disabled on this server")
+            }
+            val tag = tags.singleOrNull()?.trim()
+            if (call.request.queryParameters.getAll("branchId")?.singleOrNull().isNullOrBlank() ||
+                tag == null || !tag.matches(Regex("\"[a-zA-Z0-9_:-]+\""))) {
+                return@post call.respondJsonError(HttpStatusCode.BadRequest, "If-Match requires branchId and one strong branch ETag")
+            }
+            tag
+        }
         val inserts = mutableListOf<String>()
         val deleteIncoming = mutableListOf<String>()
         val values = mutableListOf<String>()
@@ -555,6 +567,7 @@ fun Route.CommitApi() {
             // submit POST request to commit model
             val flexoResponseUpdate = flexoRequestPost {
                 orgPath("/repos/$projectId/branches/$branchId/update")
+                expected?.let { addHeaders(HttpHeaders.IfMatch to it) }
 
                 // forward the commit message so layer1 records it (mms:message)
                 addQueryParams("message" to (commit.description ?: ""))
@@ -591,6 +604,7 @@ fun Route.CommitApi() {
             }
             val flexoResponseLoad = flexoRequestPut {
                 orgPath("/repos/$projectId/branches/$branchId/graph")
+                expected?.let { addHeaders(HttpHeaders.IfMatch to it) }
                 // forward the commit message so layer1 records it (mms:message)
                 addQueryParams("message" to (commit.description ?: ""))
                 turtle {

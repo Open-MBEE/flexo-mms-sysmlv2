@@ -118,6 +118,15 @@ fun Route.BranchApi() {
                 branchFromResponse(it.outgoing(), path.projectId, it.uri.uriSuffix)
             }.toList().filterNotNull().firstOrNull()
         } ?: return@get call.respond(HttpStatusCode.NotFound)
+        // The validator must come from the same Layer 1 read as the head.
+        val tagHeader = flexoResponse.response.headers.getAll(HttpHeaders.ETag)?.singleOrNull()
+        if (GlobalFlexoConfig.conditionalCommits && tagHeader != null) {
+            val tag = tagHeader.removeSurrounding("\"")
+            if (tag.matches(Regex("[a-zA-Z0-9_:-]+"))) {
+                call.response.header(HttpHeaders.ETag, "\"$tag\"")
+                call.response.header("Flexo-Branch-Precondition", "if-match")
+            }
+        }
         call.respond(branch)
     }
 

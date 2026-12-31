@@ -23,6 +23,9 @@ flexo {
     # timeout in seconds
     defaultTimeout = "1800"
     defaultTimeout = ${?FLEXO_DEFAULT_TIMEOUT}
+    # Enable only for a Layer 1 deployment with atomic If-Match checks on both write routes.
+    conditionalCommits = false
+    conditionalCommits = ${?FLEXO_CONDITIONAL_COMMITS}
     auth = ""
     auth = ${?FLEXO_AUTH}
     # host:port of a running OpenSysML sysml-grpc service; empty disables
