@@ -188,7 +188,7 @@ val ApiJson = Json {
 suspend inline fun <reified T> ApplicationCall.respondJson(value: T, status: HttpStatusCode = HttpStatusCode.OK) =
     respondText(ApiJson.encodeToString(value), ContentType.Application.Json, status)
 
-private suspend fun ApplicationCall.respondJsonError(status: HttpStatusCode, description: String) =
+internal suspend fun ApplicationCall.respondJsonError(status: HttpStatusCode, description: String) =
     respondJson(Error(Error.AtType.Error, description), status)
 
 data class FlexoConfig(

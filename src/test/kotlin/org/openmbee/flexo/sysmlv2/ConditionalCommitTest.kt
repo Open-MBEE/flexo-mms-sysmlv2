@@ -3,8 +3,10 @@ package org.openmbee.flexo.sysmlv2
 import io.kotest.assertions.ktor.client.shouldHaveStatus
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldNotBeBlank
 import io.ktor.client.request.*
 import io.ktor.http.*
+import kotlinx.serialization.json.jsonPrimitive
 import org.openmbee.flexo.sysmlv2.util.*
 
 class ConditionalCommitTest : ProjectAny() {
@@ -26,6 +28,26 @@ class ConditionalCommitTest : ProjectAny() {
                 } shouldHaveStatus HttpStatusCode.BadRequest
                 getBranch(demoProjectId, branch).bodyAsJsonObject().nestedAtId("head") shouldBe
                     before.bodyAsJsonObject().nestedAtId("head")
+            }
+        }
+
+        for (enabled in listOf(false, true)) {
+            "invalid conditions return a JSON 400 to text clients with conditionalCommits=$enabled" {
+                testApplication(mapOf("flexo.conditionalCommits" to enabled.toString())) {
+                    val branch = getProject(demoProjectId).bodyAsJsonObject().nestedAtId("defaultBranch")
+                    val before = getBranch(demoProjectId, branch).bodyAsJsonObject().nestedAtId("head")
+                    val response = httpPost("/projects/$demoProjectId/commits?branchId=$branch") {
+                        accept(ContentType.Text.Plain)
+                        header(HttpHeaders.IfMatch, if (enabled) "*" else "\"expected\"")
+                        setJsonBody(payload)
+                    }
+                    response shouldHaveStatus HttpStatusCode.BadRequest
+                    response.contentType()?.withoutParameters() shouldBe ContentType.Application.Json
+                    val error = response.bodyAsJsonObject()
+                    error["@type"]!!.jsonPrimitive.content shouldBe "Error"
+                    error["description"]!!.jsonPrimitive.content.shouldNotBeBlank()
+                    getBranch(demoProjectId, branch).bodyAsJsonObject().nestedAtId("head") shouldBe before
+                }
             }
         }
 

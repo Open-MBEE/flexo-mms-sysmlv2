@@ -287,12 +287,12 @@ fun Route.CommitApi() {
         // The header is an optional precondition on one explicitly selected branch.
         val expected = call.request.headers.getAll(HttpHeaders.IfMatch)?.let { tags ->
             if (!GlobalFlexoConfig.conditionalCommits) {
-                throw BadRequestException("Conditional commits are disabled on this server")
+                return@post call.respondJsonError(HttpStatusCode.BadRequest, "Conditional commits are disabled on this server")
             }
             val tag = tags.singleOrNull()?.trim()
             if (call.request.queryParameters.getAll("branchId")?.singleOrNull().isNullOrBlank() ||
                 tag == null || !tag.matches(Regex("\"[a-zA-Z0-9_:-]+\""))) {
-                throw BadRequestException("If-Match requires branchId and one strong branch ETag")
+                return@post call.respondJsonError(HttpStatusCode.BadRequest, "If-Match requires branchId and one strong branch ETag")
             }
             tag
         }
