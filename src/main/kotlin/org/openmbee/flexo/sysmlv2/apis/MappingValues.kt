@@ -22,8 +22,7 @@ internal fun mappingMemberIds(value: JsonObject, path: String): List<String> {
 }
 
 internal fun annotationKey(uri: String): String =
-    if (uri == SYSMLV2.ANNOTATION_JSON + MAPPING_VALUES) MAPPING_VALUES
-    else uri.substringAfterLast(':')
+    uri.removePrefix(SYSMLV2.ANNOTATION_JSON)
 
 internal fun withoutDeletedReferences(key: String, data: JsonElement, deleted: Set<String>): JsonElement {
     fun remaining(entries: JsonArray) = JsonArray(entries.filter {
