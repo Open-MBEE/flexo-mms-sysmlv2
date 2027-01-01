@@ -414,8 +414,16 @@ fun Route.CommitApi() {
                                 is JsonObject -> {
                                     val valueObj = value.jsonObject
 
-                                    // @id reference
-                                    if(valueObj.containsKey("@id")) {
+                                    if (key == MAPPING_VALUES) {
+                                        val path = ".change[$index].$key"
+                                        val members = mappingMemberIds(valueObj, path).map { id ->
+                                            requireNotDeleted(id, path)
+                                            SYSMLV2.element(id).asNode()
+                                        }.toSet()
+                                        // Keep the ordered annotation and index its references for deletion.
+                                        add(SYSMLV2.annotationJson(key) to setOf(NodeFactory.createLiteralString(Json.encodeToString(value))))
+                                        if (members.isNotEmpty()) add(SYSMLV2.prop(key) to members)
+                                    } else if(valueObj.containsKey("@id")) {
                                         if(valueObj.keys.size > 1) {
                                             // client-input problem: must map to a 400, not a 500
                                             throw InvalidSysmlSerializationError("Unexpected extra keys at .change[$index].$key")
@@ -486,10 +494,12 @@ fun Route.CommitApi() {
                 referrers.parseModel {
                     model.listStatements().forEach { stmt ->
                         if (stmt.subject.asNode().stringify() in rewrittenSubjects) return@forEach
-                        val remaining = Json.parseToJsonElement(stmt.`object`.asLiteral().string).jsonArray.filter {
-                            (it as? JsonObject)?.get("@id")?.jsonPrimitive?.content !in deletedIds
-                        }
-                        val annotation = NodeFactory.createLiteralString(Json.encodeToString(JsonArray(remaining)))
+                        val remaining = withoutDeletedReferences(
+                            annotationKey(stmt.predicate.uri),
+                            Json.parseToJsonElement(stmt.`object`.asLiteral().string),
+                            deletedIds
+                        )
+                        val annotation = NodeFactory.createLiteralString(Json.encodeToString(remaining))
                         inserts.add("${stmt.subject.asNode().stringify()} ${stmt.predicate.asNode().stringify()} ${annotation.stringify()} .")
                     }
                 }
